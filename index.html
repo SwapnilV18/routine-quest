@@ -81,6 +81,10 @@ button.btn .stars{margin-left:auto}
 .step .ic{margin-left:auto}
 .msg{text-align:center;font-weight:500;font-size:.95rem;margin:12px 0;min-height:1.4em}
 .hint{text-align:center;color:var(--mute);font-size:.85rem;margin:0 0 6px}
+.update{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(92vw,520px);display:flex;align-items:center;gap:12px;background:var(--bg);border-radius:var(--r);padding:10px 12px 10px 16px;box-shadow:var(--up);z-index:90;font-size:.9rem;font-weight:500}
+.update span{flex:1}
+.update button{border:none;border-radius:14px;background:var(--accent);color:#fff;font-weight:600;font-size:.9rem;padding:10px 16px;min-height:40px;cursor:pointer}
+.update button.x{background:transparent;color:var(--mute);padding:10px 8px}
 .conf{position:fixed;top:-20px;width:8px;height:12px;z-index:99;animation:fall linear forwards;pointer-events:none}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
@@ -149,6 +153,7 @@ const ROUTINES = [
     {text:"Class, friends and lunch",icon:"book"},
     {text:"Return home and unpack bag",icon:"home"}]}
 ];
+const APP_VERSION=4;
 const KEY="routineQuest.v1", ROUND=5;
 const LEVELS=[[0,"Beginner"],[50,"Explorer"],[150,"Champion"],[300,"Superstar"]];
 
@@ -218,7 +223,8 @@ function home(){
     ${ic(r.icon,"md")}<span><div class="t">${esc(r.title)}</div>
     <div class="s">${r.steps.length} steps</div>${starStr(routineStars(r))}</span></button>`).join("")}
   <button class="btn alt" data-a="reset" style="margin-top:22px;min-height:42px;font-size:.85rem;color:var(--mute)">Reset progress</button>
-  <p class="small">Version 3</p>`;
+  <button class="btn alt" data-a="checkupd" style="min-height:42px;font-size:.85rem;color:var(--mute);margin-top:0">Check for updates</button>
+  <p class="small" id="upd-msg">Version ${APP_VERSION}</p>`;
 }
 function routineMenu(){
   const r=S.routine,b=db.best[r.id]||{};
@@ -338,7 +344,7 @@ function result(title,score,stars,perfect,again){
 }
 
 /* ---------- events ---------- */
-$app.addEventListener("click",e=>{
+document.addEventListener("click",e=>{
   const t=e.target.closest("[data-a]");if(!t)return;
   const a=t.dataset.a,r=S.routine;
   switch(a){
@@ -356,14 +362,47 @@ $app.addEventListener("click",e=>{
     case"check":ex2Check();break;
     case"snd":db.sound=!db.sound;save();t.classList.toggle("off",!db.sound);if(db.sound)beep("ok");break;
     case"voice":db.voice=!db.voice;save();t.classList.toggle("off",!db.voice);if(db.voice)say("Reading aloud is on");break;
+    case"checkupd":checkUpdate();break;
+    case"doupdate":applyUpdate();break;
+    case"dismissupd":{const b=document.getElementById("upd-banner");if(b)b.remove();break}
     case"reset":if(confirm("Reset all points and stars?")){db={points:0,best:{},sound:db.sound,voice:db.voice};save();home()}break;
   }
 });
 home();
+/* ---------- app updates ---------- */
+let swReg=null,updateRequested=false;
+function showUpdateBanner(){
+  if(document.getElementById("upd-banner"))return;
+  const d=document.createElement("div");d.className="update";d.id="upd-banner";d.setAttribute("role","status");
+  d.innerHTML=`<span>A new version is ready.</span><button data-a="doupdate">Update</button><button class="x" data-a="dismissupd" aria-label="Dismiss">Later</button>`;
+  document.body.appendChild(d);
+}
+function watchWorker(w){
+  if(!w)return;
+  const check=()=>{if(w.state==="installed"&&navigator.serviceWorker.controller)showUpdateBanner()};
+  w.addEventListener("statechange",check);check();
+}
+function applyUpdate(){
+  if(swReg&&swReg.waiting){updateRequested=true;swReg.waiting.postMessage("SKIP_WAITING")}
+  else location.reload();
+}
+async function checkUpdate(){
+  const m=document.getElementById("upd-msg");
+  if(!swReg){if(m)m.textContent="Updates are not available in this browser";return}
+  if(m)m.textContent="Checking...";
+  try{await swReg.update()}catch(e){if(m)m.textContent="Could not check (offline?)";return}
+  await new Promise(r=>setTimeout(r,1200));
+  if(swReg.waiting||(swReg.installing&&navigator.serviceWorker.controller)){showUpdateBanner();if(m)m.textContent="New version found"}
+  else if(m)m.textContent="You are up to date (version "+APP_VERSION+")";
+}
 if("serviceWorker" in navigator){
-  let reloaded=false;
-  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
-  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{});
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(updateRequested)location.reload()});
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{
+    swReg=r;
+    if(r.waiting&&navigator.serviceWorker.controller)showUpdateBanner();
+    r.addEventListener("updatefound",()=>watchWorker(r.installing));
+    r.update().catch(()=>{});
+  }).catch(()=>{});
 }
 </script>
 </body>

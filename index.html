@@ -217,7 +217,8 @@ function home(){
   ${ROUTINES.map(r=>`<button class="panel rcard" data-a="open" data-id="${r.id}">
     ${ic(r.icon,"md")}<span><div class="t">${esc(r.title)}</div>
     <div class="s">${r.steps.length} steps</div>${starStr(routineStars(r))}</span></button>`).join("")}
-  <button class="btn alt" data-a="reset" style="margin-top:22px;min-height:42px;font-size:.85rem;color:var(--mute)">Reset progress</button>`;
+  <button class="btn alt" data-a="reset" style="margin-top:22px;min-height:42px;font-size:.85rem;color:var(--mute)">Reset progress</button>
+  <p class="small">Version 3</p>`;
 }
 function routineMenu(){
   const r=S.routine,b=db.best[r.id]||{};
@@ -359,7 +360,11 @@ $app.addEventListener("click",e=>{
   }
 });
 home();
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker" in navigator){
+  let reloaded=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{});
+}
 </script>
 </body>
 </html>

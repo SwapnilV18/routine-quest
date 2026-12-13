@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6c5ce7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Routine Quest</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root{--primary:#6c5ce7;--primary-d:#5848c9;--success:#00b894;--warn:#fdcb6e;--soft:#ffeaa7;--dark:#2d3436;--bg:#f1efff;--r:18px}
+*{box-sizing:border-box;margin:0;padding:0;font-family:"Segoe UI",system-ui,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--dark);min-height:100vh;padding:max(12px,env(safe-area-inset-top)) 12px 24px}
+#app{max-width:620px;margin:0 auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.pill{background:#fff;border-radius:999px;padding:8px 14px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.icon-btn{background:#fff;border:none;border-radius:50%;width:48px;height:48px;font-size:1.4rem;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.icon-btn.off{opacity:.45}
+h1,h2{text-align:center;margin:8px 0 14px}
+h1{font-size:2rem;color:var(--primary)}
+h2{font-size:1.6rem}
+.panel{background:#fff;border-radius:var(--r);padding:16px;box-shadow:0 4px 14px rgba(0,0,0,.08);margin-bottom:14px}
+.level{text-align:center;font-size:1.2rem;font-weight:700}
+.bar{height:14px;background:#e6e3ff;border-radius:8px;overflow:hidden;margin-top:8px}
+.bar>i{display:block;height:100%;background:var(--success);transition:width .4s}
+button.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;padding:12px 18px;margin:8px 0;border:none;border-radius:var(--r);background:var(--primary);color:#fff;font-size:1.25rem;font-weight:700;cursor:pointer;box-shadow:0 4px 0 var(--primary-d);transition:transform .1s}
+button.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--primary-d)}
+button.btn.alt{background:#fff;color:var(--primary);box-shadow:0 4px 0 #cfc9ff}
+button.btn.green{background:var(--success);box-shadow:0 4px 0 #008f74}
+button.btn:disabled{opacity:.5}
+.rcard{display:flex;align-items:center;gap:12px;cursor:pointer;border:none;width:100%;text-align:left;font-size:1.2rem}
+.rcard .em{font-size:2.4rem}.rcard .t{font-weight:700;font-size:1.3rem}.rcard .s{font-size:.95rem;opacity:.75}
+.big-em{font-size:4rem;text-align:center}
+.stars{font-size:1.6rem;letter-spacing:2px}
+.q{font-size:1.5rem;font-weight:700;text-align:center;margin:6px 0 4px}
+.qstep{font-size:1.7rem;text-align:center;background:#f4f2ff;border-radius:var(--r);padding:14px;margin:10px 0}
+.opt{width:100%;min-height:60px;margin:6px 0;padding:12px;border:3px solid #e1ddff;border-radius:var(--r);background:#fff;font-size:1.2rem;cursor:pointer;display:flex;align-items:center;gap:10px;text-align:left}
+.opt.right{background:#d4f8ee;border-color:var(--success)}
+.opt.nope{background:#fff1d0;border-color:var(--warn);animation:shake .4s}
+.opt:disabled{cursor:default}
+.slot,.card{display:flex;align-items:center;gap:10px;min-height:56px;padding:10px 12px;margin:6px 0;border-radius:var(--r);font-size:1.1rem}
+.slot{background:#f4f2ff;border:2px dashed #cfc9ff;color:#8b84c9}
+.slot.filled{border:2px solid var(--primary);background:#fff;color:var(--dark);cursor:pointer}
+.slot.ok{background:#d4f8ee;border-color:var(--success)}
+.slot.bad{background:#fff1d0;border-color:var(--warn)}
+.slot .n{font-weight:800;background:var(--primary);color:#fff;border-radius:50%;min-width:30px;height:30px;display:grid;place-items:center}
+.card{background:#fff;border:3px solid #e1ddff;cursor:pointer;width:100%;text-align:left}
+.step{display:flex;align-items:center;gap:12px;background:#fff;border-radius:var(--r);padding:14px;margin:8px 0;font-size:1.25rem;box-shadow:0 2px 8px rgba(0,0,0,.06);animation:pop .35s}
+.step .n{font-weight:800;background:var(--primary);color:#fff;border-radius:50%;min-width:34px;height:34px;display:grid;place-items:center}
+.step .e{font-size:2rem;margin-left:auto}
+.msg{text-align:center;font-weight:700;font-size:1.2rem;margin:10px 0;min-height:1.5em}
+.conf{position:fixed;top:-20px;width:10px;height:14px;z-index:99;animation:fall linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+const ROUTINES = [
+  {id:"morning",title:"Morning routine",emoji:"🌅",steps:[
+    {text:"Get up and stretch",emoji:"🤸"},
+    {text:"Drink hot water",emoji:"☕"},
+    {text:"Visit the washroom",emoji:"🚽"},
+    {text:"Brush teeth",emoji:"🪥"},
+    {text:"Wash face with lukewarm water",emoji:"🧼"},
+    {text:"Eat breakfast: milk, fruit and oats",emoji:"🥣"}]},
+  {id:"swimming",title:"Swimming pool routine",emoji:"🏊",steps:[
+    {text:"Keep clothes in locker",emoji:"🔒"},
+    {text:"Carry swimming gear and shorts to bathroom",emoji:"🎒"},
+    {text:"Swim and return",emoji:"🏊"},
+    {text:"Wash hair with shampoo",emoji:"🚿"},
+    {text:"Dry hair and wear clothes",emoji:"👕"},
+    {text:"Carry towel, swim goggles, swim cap and swim trunks back home",emoji:"🧳"}]},
+  {id:"school",title:"School routine",emoji:"🏫",steps:[
+    {text:"Wake up and get ready",emoji:"⏰"},
+    {text:"Pack school bag",emoji:"🎒"},
+    {text:"Wear school uniform",emoji:"👔"},
+    {text:"Travel to school",emoji:"🚌"},
+    {text:"Class, friends and lunch",emoji:"📚"},
+    {text:"Return home and unpack bag",emoji:"🏠"}]}
+];
+const KEY="routineQuest.v1", ROUND=5;
+const LEVELS=[[0,"Beginner 🌱"],[50,"Explorer 🧭"],[150,"Champion 🏆"],[300,"Superstar 🌟"]];
+
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&typeof d.points==="number")return d}catch(e){}return{points:0,best:{},sound:true,voice:false}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
+let db=load();
+db.best=db.best||{};
+const S={view:"home",routine:null};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const $app=document.getElementById("app");
+const starStr=n=>"⭐".repeat(n)+"☆".repeat(3-n);
+
+/* ---------- sound & speech ---------- */
+let actx;
+function beep(kind){
+  if(!db.sound)return;
+  try{
+    actx=actx||new(window.AudioContext||window.webkitAudioContext)();
+    const notes=kind==="ok"?[660,880]:kind==="win"?[523,659,784,1047]:[330,294];
+    notes.forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.type="sine";o.frequency.value=f;
+      const t=actx.currentTime+i*.13;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);
+      o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+.13)});
+  }catch(e){}
+}
+function say(t){
+  if(!db.voice||!("speechSynthesis" in window))return;
+  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.9;speechSynthesis.speak(u);
+}
+function confetti(){
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  const cols=["#6c5ce7","#00b894","#fdcb6e","#ff7675","#74b9ff"];
+  for(let i=0;i<60;i++){const d=document.createElement("div");d.className="conf";
+    d.style.left=Math.random()*100+"vw";d.style.background=cols[i%5];
+    d.style.animationDuration=(1.8+Math.random()*1.8)+"s";d.style.animationDelay=Math.random()*.5+"s";
+    document.body.appendChild(d);setTimeout(()=>d.remove(),4500)}
+}
+
+/* ---------- scoring helpers ---------- */
+function levelInfo(){
+  let i=0;LEVELS.forEach((l,k)=>{if(db.points>=l[0])i=k});
+  const next=LEVELS[i+1];
+  return{name:LEVELS[i][1],pct:next?Math.round((db.points-LEVELS[i][0])/(next[0]-LEVELS[i][0])*100):100,next};
+}
+function record(r,ex,score,stars){
+  db.points+=score;
+  const b=db.best[r.id]=db.best[r.id]||{ex1:0,ex2:0,stars1:0,stars2:0};
+  b[ex]=Math.max(b[ex]||0,score);
+  b["stars"+ex.slice(2)]=Math.max(b["stars"+ex.slice(2)]||0,stars);
+  save();
+}
+const routineStars=r=>{const b=db.best[r.id]||{};return Math.round(((b.stars1||0)+(b.stars2||0))/2)};
+
+/* ---------- views ---------- */
+function topbar(back){
+  return `<div class="top">${back?`<button class="icon-btn" data-a="home" aria-label="Back">⬅️</button>`:`<span></span>`}
+    <span class="pill">⭐ ${db.points}</span>
+    <span><button class="icon-btn ${db.sound?"":"off"}" data-a="snd" aria-label="Sound">🔊</button>
+    <button class="icon-btn ${db.voice?"":"off"}" data-a="voice" aria-label="Read aloud">🗣️</button></span></div>`;
+}
+function home(){
+  const L=levelInfo();
+  $app.innerHTML=topbar(false)+`<h1>Routine Quest</h1>
+  <div class="panel"><div class="level">${L.name}</div>
+  <div class="bar"><i style="width:${L.pct}%"></i></div>
+  <div style="text-align:center;font-size:.9rem;margin-top:6px">${L.next?`${L.next[0]-db.points} points to ${L.next[1]}`:"Top level reached!"}</div></div>
+  ${ROUTINES.map(r=>`<button class="panel rcard" data-a="open" data-id="${r.id}">
+    <span class="em">${r.emoji}</span><span><div class="t">${esc(r.title)}</div>
+    <div class="s">${r.steps.length} steps</div><div class="stars">${starStr(routineStars(r))}</div></span></button>`).join("")}
+  <button class="btn alt" data-a="reset" style="margin-top:24px;min-height:44px;font-size:1rem">Reset progress</button>`;
+}
+function routineMenu(){
+  const r=S.routine,b=db.best[r.id]||{};
+  $app.innerHTML=topbar(true)+`<div class="big-em">${r.emoji}</div><h2>${esc(r.title)}</h2>
+  <button class="btn" data-a="learn">📖 Learn the steps</button>
+  <button class="btn" data-a="ex1">🧠 Name the step <span class="stars">${starStr(b.stars1||0)}</span></button>
+  <button class="btn" data-a="ex2">🔢 Put in order <span class="stars">${starStr(b.stars2||0)}</span></button>
+  <p class="msg" style="font-weight:400;font-size:1rem">Best: Name ${b.ex1||0} pts · Order ${b.ex2||0} pts</p>`;
+}
+
+/* Learn: reveal one at a time */
+function learn(shown){
+  const r=S.routine;S.shown=shown;
+  const done=shown>=r.steps.length;
+  $app.innerHTML=topbar(true)+`<h2>${r.emoji} ${esc(r.title)}</h2>`+
+    r.steps.slice(0,shown).map((s,i)=>`<div class="step"><span class="n">${i+1}</span><span>${esc(s.text)}</span><span class="e">${s.emoji}</span></div>`).join("")+
+    (done?`<p class="msg">🎉 That's all ${r.steps.length} steps! Say them out loud.</p>
+      <button class="btn alt" data-a="readall">🔊 Read all aloud</button>
+      <button class="btn" data-a="ex1">Try: Name the step</button>
+      <button class="btn green" data-a="ex2">Try: Put in order</button>`
+    :`<button class="btn" data-a="next">${shown?"Next step ➡️":"Start ➡️"}</button>`);
+  if(shown&&!done)say(`Step ${shown}. ${r.steps[shown-1].text}`);
+}
+
+/* Exercise 1 */
+function makeQuestions(r){
+  const n=r.steps.length,qs=[];
+  for(let k=0;k<ROUND;k++){
+    const types=["next","before","number"].filter(t=>t==="number"||n>1);
+    const type=types[Math.floor(Math.random()*types.length)];
+    let i,ans;
+    if(type==="next"){i=Math.floor(Math.random()*(n-1));ans=i+1}
+    else if(type==="before"){i=1+Math.floor(Math.random()*(n-1));ans=i-1}
+    else{i=Math.floor(Math.random()*n);ans=i}
+    qs.push({type,i,ans});
+  }
+  return qs;
+}
+function ex1Start(){S.view="ex1";S.q=makeQuestions(S.routine);S.qi=0;S.score=0;S.right=0;ex1Show()}
+function ex1Show(){
+  const r=S.routine,q=S.q[S.qi],st=r.steps;
+  const wrongs=shuffle(st.map((_,k)=>k).filter(k=>k!==q.ans)).slice(0,3);
+  const opts=shuffle([q.ans,...wrongs]);
+  let ask;
+  if(q.type==="next")ask=`What comes <u>NEXT</u> after:`;
+  else if(q.type==="before")ask=`What came <u>BEFORE</u>:`;
+  else ask=`Which step is <u>number ${q.i+1}</u>?`;
+  const showStep=q.type!=="number";
+  S.cur={q,opts,done:false};
+  $app.innerHTML=topbar(true)+`<div class="bar"><i style="width:${S.qi/ROUND*100}%"></i></div>
+    <p class="msg" style="margin:6px 0">Question ${S.qi+1} of ${ROUND}</p>
+    <div class="q">${ask}</div>
+    ${showStep?`<div class="qstep">${st[q.i].emoji} ${esc(st[q.i].text)}</div>`:""}
+    ${opts.map(k=>`<button class="opt" data-a="pick" data-k="${k}"><span style="font-size:1.8rem">${st[k].emoji}</span><span>${esc(st[k].text)}</span></button>`).join("")}
+    <div class="msg" id="fb"></div><div id="nx"></div>`;
+  say(q.type==="number"?`Which step is number ${q.i+1}?`:`${q.type==="next"?"What comes next after":"What came before"} ${st[q.i].text}?`);
+}
+function ex1Pick(k){
+  if(S.cur.done)return;S.cur.done=true;
+  const q=S.cur.q,ok=k===q.ans;
+  document.querySelectorAll(".opt").forEach(b=>{
+    b.disabled=true;const bk=+b.dataset.k;
+    if(bk===q.ans)b.classList.add("right");else if(bk===k)b.classList.add("nope");
+  });
+  if(ok){S.score+=10;S.right++;beep("ok");document.getElementById("fb").textContent="🌟 Yes! +10 points!";}
+  else{beep("no");document.getElementById("fb").textContent="Nice try! The answer is the green one. 💪";}
+  document.getElementById("nx").innerHTML=`<button class="btn" data-a="ex1next">${S.qi+1<ROUND?"Next ➡️":"See my result 🏁"}</button>`;
+}
+function ex1Next(){S.qi++;S.qi<ROUND?ex1Show():ex1End()}
+function ex1End(){
+  const stars=S.right===ROUND?3:S.right>=3?2:1;
+  record(S.routine,"ex1",S.score,stars);
+  result(`You got ${S.right} of ${ROUND}!`,S.score,stars,S.right===ROUND,"ex1");
+}
+
+/* Exercise 2 */
+function ex2Start(){
+  const n=S.routine.steps.length;let order;
+  do{order=shuffle([...Array(n).keys()])}while(order.every((v,i)=>v===i)&&n>1);
+  S.view="ex2";S.pool=order;S.placed=[];S.checked=false;ex2Show();
+}
+function ex2Show(){
+  const r=S.routine,st=r.steps,n=st.length,res=S.checked?S.placed.map((k,i)=>k===i):null;
+  let slots="";
+  for(let i=0;i<n;i++){
+    const k=S.placed[i];
+    slots+=k===undefined?`<div class="slot"><span class="n" style="background:#cfc9ff">${i+1}</span>Step ${i+1}</div>`
+      :`<div class="slot filled ${res?(res[i]?"ok":"bad"):""}" ${res?"":`data-a="unplace" data-i="${i}"`}><span class="n">${i+1}</span><span style="font-size:1.6rem">${st[k].emoji}</span><span>${esc(st[k].text)}</span>${res?`<span style="margin-left:auto;font-size:1.4rem">${res[i]?"✅":"🔁"}</span>`:""}</div>`;
+  }
+  const full=S.placed.length===n;
+  $app.innerHTML=topbar(true)+`<h2>Put in order</h2>
+    <p class="msg" style="margin:0">Tap the steps in the right order. Tap a placed step to take it back.</p>
+    <div class="panel">${slots}</div>
+    ${S.checked?"":`<div>${S.pool.map(k=>`<button class="card" data-a="place" data-k="${k}"><span style="font-size:1.6rem">${st[k].emoji}</span><span>${esc(st[k].text)}</span></button>`).join("")}</div>
+    <button class="btn green" data-a="check" ${full?"":"disabled"}>✔️ Check my answer</button>`}
+    <div id="nx"></div>`;
+}
+function ex2Check(){
+  const r=S.routine,n=r.steps.length;
+  const correct=S.placed.filter((k,i)=>k===i).length,all=correct===n;
+  const score=correct*5+(all?20:0),stars=all?3:correct>=n-2?2:1;
+  S.checked=true;record(r,"ex2",score,stars);ex2Show();
+  beep(all?"win":correct>=n/2?"ok":"no");if(all)confetti();
+  document.getElementById("nx").innerHTML=`<p class="msg">${all?"🎉 Perfect! +"+score+" points!":`${correct} in the right place! +${score} points. ${starStr(stars)}`}</p>
+    <button class="btn" data-a="ex2">🔄 Try again</button><button class="btn alt" data-a="open" data-id="${r.id}">Back to menu</button>`;
+}
+
+function result(title,score,stars,perfect,again){
+  S.view="result";
+  $app.innerHTML=topbar(true)+`<div class="big-em">${perfect?"🏆":"🎉"}</div><h2>${title}</h2>
+    <div class="panel" style="text-align:center"><div class="stars" style="font-size:2.6rem">${starStr(stars)}</div>
+    <p class="msg">+${score} points</p></div>
+    <button class="btn" data-a="${again}">🔄 Play again</button>
+    <button class="btn alt" data-a="open" data-id="${S.routine.id}">Back to menu</button>`;
+  beep(perfect?"win":"ok");if(perfect)confetti();
+}
+
+/* ---------- events ---------- */
+$app.addEventListener("click",e=>{
+  const t=e.target.closest("[data-a]");if(!t)return;
+  const a=t.dataset.a,r=S.routine;
+  switch(a){
+    case"home":speechSynthesis&&speechSynthesis.cancel();S.view="home";home();break;
+    case"open":S.routine=ROUTINES.find(x=>x.id===t.dataset.id);S.view="menu";routineMenu();break;
+    case"learn":learn(0);break;
+    case"next":learn(S.shown+1);break;
+    case"readall":say(r.steps.map((s,i)=>`Step ${i+1}. ${s.text}.`).join(" "));break;
+    case"ex1":ex1Start();break;
+    case"pick":ex1Pick(+t.dataset.k);break;
+    case"ex1next":ex1Next();break;
+    case"ex2":ex2Start();break;
+    case"place":{const k=+t.dataset.k;S.pool=S.pool.filter(x=>x!==k);S.placed.push(k);ex2Show();break}
+    case"unplace":{const k=S.placed.splice(+t.dataset.i,1)[0];S.pool.push(k);ex2Show();break}
+    case"check":ex2Check();break;
+    case"snd":db.sound=!db.sound;save();t.classList.toggle("off",!db.sound);if(db.sound)beep("ok");break;
+    case"voice":db.voice=!db.voice;save();t.classList.toggle("off",!db.voice);if(db.voice)say("Reading aloud is on");break;
+    case"reset":if(confirm("Reset all points and stars?")){db={points:0,best:{},sound:db.sound,voice:db.voice};save();home()}break;
+  }
+});
+home();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>

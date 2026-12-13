@@ -1,0 +1,14 @@
+{
+  "name": "Routine Quest",
+  "short_name": "RoutineQuest",
+  "description": "Memory game: remember daily routines in the right order",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f1efff",
+  "theme_color": "#6c5ce7",
+  "icons": [
+    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}
+  ]
+}

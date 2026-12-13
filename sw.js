@@ -1,4 +1,4 @@
-const CACHE = "routine-quest-v5";
+const CACHE = "routine-quest-v6";
 const FILES = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", e => {

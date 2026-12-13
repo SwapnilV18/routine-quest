@@ -55,7 +55,11 @@ button.btn .stars{margin-left:auto}
 .rcard .t{font-weight:600;font-size:1rem}.rcard .s{font-size:.8rem;color:var(--mute);margin-bottom:4px}
 .stars{display:flex;gap:3px}
 .stars svg{width:15px;height:15px}
-.q{font-size:1.05rem;font-weight:600;text-align:center;margin:6px 0}
+.qbox{background:var(--bg);border-radius:var(--r);box-shadow:var(--up);padding:16px;margin:10px 0 0}
+.qbox .qstep{margin:12px 0 0}
+.choose{display:flex;align-items:center;gap:10px;margin:26px 0 6px;font-size:.75rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.choose::before,.choose::after{content:"";flex:1;height:2px;border-radius:2px;box-shadow:var(--down)}
+.q{font-size:1.05rem;font-weight:600;text-align:center;margin:0}
 .q u{text-decoration:none;color:var(--accent)}
 .qstep{display:flex;align-items:center;justify-content:center;gap:12px;font-size:1rem;font-weight:600;background:var(--bg);box-shadow:var(--down);border-radius:var(--r);padding:14px;margin:12px 0 16px;text-align:left}
 .opt{width:100%;min-height:58px;margin:10px 0;padding:8px 14px;border:none;border-radius:var(--r);background:var(--bg);box-shadow:var(--up-s);color:var(--ink);font-size:.95rem;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:12px;text-align:left}
@@ -153,7 +157,7 @@ const ROUTINES = [
     {text:"Class, friends and lunch",icon:"book"},
     {text:"Return home and unpack bag",icon:"home"}]}
 ];
-const APP_VERSION=4;
+const APP_VERSION=5;
 const KEY="routineQuest.v1", ROUND=5;
 const LEVELS=[[0,"Beginner"],[50,"Explorer"],[150,"Champion"],[300,"Superstar"]];
 
@@ -274,8 +278,9 @@ function ex1Show(){
   S.cur={q,opts,done:false};
   $app.innerHTML=topbar(true)+`<div class="bar"><i style="width:${S.qi/ROUND*100}%"></i></div>
     <p class="hint" style="margin-top:8px">Question ${S.qi+1} of ${ROUND}</p>
-    <div class="q">${ask}</div>
-    ${q.type!=="number"?`<div class="qstep">${ic(st[q.i].icon,"up")}<span>${esc(st[q.i].text)}</span></div>`:""}
+    <div class="qbox"><div class="q">${ask}</div>
+    ${q.type!=="number"?`<div class="qstep">${ic(st[q.i].icon,"up")}<span>${esc(st[q.i].text)}</span></div>`:""}</div>
+    <div class="choose">Choose your answer</div>
     ${opts.map(k=>`<button class="opt" data-a="pick" data-k="${k}">${ic(st[k].icon)}<span>${esc(st[k].text)}</span></button>`).join("")}
     <div class="msg" id="fb"></div><div id="nx"></div>`;
   say(q.type==="number"?`Which step is number ${q.i+1}?`:`${q.type==="next"?"What comes next after":"What came before"} ${st[q.i].text}?`);
